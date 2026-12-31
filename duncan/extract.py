@@ -1,12 +1,15 @@
 from pathlib import Path
 import tarfile
+import zipfile
+import stat
 
 def extract_package(archive_path, dest_dir):
     safe_members = []
     archive_path = Path(archive_path)
-    dest = Path(dest_dir)
+    dest = Path(dest_dir).resolve()
 
     if archive_path.name.endswith(".tar.gz"):
+
         with tarfile.open(archive_path, mode='r') as tar:
             members = tar.getmembers()
 
@@ -31,11 +34,35 @@ def extract_package(archive_path, dest_dir):
             return [dest / m.name for m in safe_members if m.isfile()]
     
     elif archive_path.name.endswith((".whl", ".zip")):
-        raise NotImplementedError("Zip support comes next")
+        
+        #raise NotImplementedError("Zip support comes next")
+        
+        with zipfile.ZipFile(archive_path) as zf:
+            infos = zf.infolist()
+            if len(infos) > 5000:
+                raise ValueError("Too many files")
+
+            total = 0
+            for info in infos:
+                total += info.file_size
+                if total > 200_000_000:
+                    raise ValueError("Archive too large")
+
+                target = (dest / info.filename).resolve()
+                if not target.is_relative_to(dest):
+                    raise ValueError(f"Unsafe path: {info.filename}")
+
+                if stat.S_ISLNK(info.external_attr >> 16):
+                    raise ValueError(f"Symlink not allowed: {info.filename}")
+
+            zf.extractall(dest, members=infos)
+            return [dest / info.filename for info in infos if not info.is_dir()]
+
+        
     else:
         raise ValueError("Unsupported file type") 
 
 
 if __name__ == "__main__":
-    files = extract_package("downloads\\requests-2.32.3.tar.gz", "extracted/requests-2.32.3")
+    files = extract_package("downloads\\requests-2.32.3-py3-none-any.whl", "extracted/requests-2.32.3")
     print(len(files), "files extracted")
