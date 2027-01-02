@@ -18,7 +18,7 @@ Duncan is a Malicious Package Scanner (MPS) for PyPI. It is named after Duncan I
 Requires Python 3.12 or newer.
 
 ```bash
-git clone https://github.com/<your-username>/duncan-mps.git
+git clone https://github.com/not-rajharsh/duncan-mps.git
 cd duncan-mps
 python -m venv .venv
 .venv\Scripts\activate        # macOS/Linux: source .venv/bin/activate
